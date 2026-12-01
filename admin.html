@@ -64,7 +64,7 @@ td.n{text-align:right;white-space:nowrap}.full{color:var(--red);font-weight:700}
 <textarea id="imp" rows="6" placeholder="年級	班級座號	姓名	志願1	志願2	志願3&#10;3	305	王小明	科學小實驗	籃球營	桌遊動動腦"></textarea>
 <div class="btns" style="margin-top:10px"><input type="file" id="fl" accept=".csv,.txt" style="width:auto">
 <button class="line" data-imp="check">先檢查</button><button class="gold" data-imp="commit">匯入</button>
-<button class="line" data-imp="export">匯出志願 CSV</button><button class="line" data-imp="template">下載範本</button></div>
+<button class="line" data-imp="export">匯出志願表 CSV</button><button class="line" data-imp="template">下載範本</button></div>
 <div class="msg" id="ir"></div></div>
 <div class="card"><h2>行政文件</h2><p class="sub">抽籤或按「更新行政文件」後，試算表會產生這些工作表：文件_報名名單、文件_各社團錄取名冊（正取在前、備取在後）、文件_出納繳費清冊、文件_材料費收據名單。課後總額 ＝ 每堂費用 × 設定裡的「課後堂數」＋ 材料費。</p></div>
 </div>
@@ -139,7 +139,7 @@ function doPrint(mode){
       });
       Object.keys(g).sort((a,b)=>{const[x,y]=a.split('|'),[p,q]=b.split('|');return x-p||y.localeCompare(q,'zh',{numeric:true})}).forEach(k=>{
         const [gr,cl]=k.split('|'),L=Object.values(g[k]).sort((a,b)=>a.sn.localeCompare(b.sn));
-        h+=`<section class="pg"><h2>${gr}年 ${esc(cl)}班　社團名單</h2><p>共 ${L.length} 人</p><table><tr><th>座號</th><th>姓名</th><th>課間社團</th><th>課後社團</th></tr>${L.map(x=>`<tr><td>${esc(x.sn)}</td><td>${esc(x.name)}</td><td>${x.a.map(esc).join('、')}</td><td>${x.b.map(esc).join('<br>')}</td></tr>`).join('')}</table></section>`;
+        h+=`<section class="pg"><h2>${String(cl).startsWith(gr)?esc(cl):gr+'年 '+esc(cl)}班　社團名單</h2><p>共 ${L.length} 人</p><table><tr><th>座號</th><th>姓名</th><th>課間社團</th><th>課後社團</th></tr>${L.map(x=>`<tr><td>${esc(x.sn)}</td><td>${esc(x.name)}</td><td>${x.a.map(esc).join('、')}</td><td>${x.b.map(esc).join('<br>')}</td></tr>`).join('')}</table></section>`;
       });
     }
     $('#print').innerHTML=h;$('#m').className='msg ok';$('#m').textContent='已整理好，請在列印視窗選印表機或「另存為 PDF」。';
