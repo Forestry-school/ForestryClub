@@ -23,7 +23,7 @@ td.n{text-align:right;white-space:nowrap}.full{color:var(--red);font-weight:700}
 .msg{margin-top:10px}.ok{color:var(--teal)}.err{color:#b33}
 .scroll{overflow-x:auto}details{border-top:1px solid var(--line);padding:8px 0}summary{cursor:pointer}.nm{padding:8px 0 4px 18px;font-size:15px;color:var(--mute)}hr{border:0;border-top:1px dashed var(--line)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-#print{display:none}
+#print{display:none}textarea{width:100%;font:inherit;padding:10px;border:1.5px solid #cfdcd7;border-radius:12px}.errl{color:#b33;font-size:14px;margin-top:6px}
 @media print{
  main>*:not(#print){display:none!important}
  body{background:#fff;font-size:14px}#print{display:block}
@@ -33,7 +33,7 @@ td.n{text-align:right;white-space:nowrap}.full{color:var(--red);font-weight:700}
  .pg th{background:#eee}
 }
 </style></head><body><main>
-<h1>社團報名管理</h1><p class="sub">新北市福瑞斯特國民中小學　抽籤、公布與行政文件　<small>版本：名單版</small></p>
+<h1>社團報名管理</h1><p class="sub">新北市福瑞斯特國民中小學　抽籤、公布與行政文件　<small>版本：紀錄版</small></p>
 
 <div class="card" id="lg"><h2>管理密碼</h2>
 <input id="pw" type="password" autocomplete="off" placeholder="請輸入「設定」裡的管理密碼"> <button id="go">登入</button>
@@ -44,10 +44,9 @@ td.n{text-align:right;white-space:nowrap}.full{color:var(--red);font-weight:700}
 <div class="msg" id="m"></div></div>
 
 <div class="card"><h2>抽籤與公布</h2>
-<p class="sub">建議順序：報名截止 → 抽籤 → 補分發 → 檢查人數 → 公布。分發會覆蓋目前的結果，公布後家長才查得到。</p>
+<p class="sub">建議順序：報名截止 → 各時段分別抽籤 → 補分發 → 檢查人數 → 公布。重抽會覆蓋該時段目前的結果，公布後家長才查得到。</p>
+<div id="slotbtns"></div>
 <div class="btns">
-<button data-op="drawIn" data-c="要分輪抽籤課間社團嗎？會覆蓋目前的結果。">課間：分輪抽籤</button>
-<button data-op="supplement" data-c="要把課間沒分到的學生補分發到還有名額的社團嗎？">課間：補分發</button>
 <button data-op="drawAfter" data-c="要抽籤課後社團嗎？會覆蓋目前的結果。">課後：超額抽籤</button>
 <button class="gold" data-op="publishIn" data-c="公布後家長馬上就能查到課間社團結果，確定嗎？">公布課間結果</button>
 <button class="gold" data-op="publishAfter" data-c="公布後家長馬上就能查到課後社團結果，確定嗎？">公布課後結果</button>
@@ -59,6 +58,14 @@ td.n{text-align:right;white-space:nowrap}.full{color:var(--red);font-weight:700}
 
 <div class="card"><h2>各社團人數</h2><div class="scroll"><table id="t"></table></div></div>
 <div class="card" id="lists"><h2>抽籤結果名單</h2><div id="ls"></div></div>
+<div class="card" id="hist"><h2>抽籤紀錄</h2><p class="sub">每次抽籤都會自動留下紀錄，包含隨機種子和報名資料指紋，完整結果另存在試算表的「抽籤結果快照」。結果公布後就不能再重抽。</p><div class="scroll"><table id="ht"></table></div></div>
+<div class="card"><h2>匯入／匯出課間志願</h2>
+<p class="sub">匯入格式有兩種，系統會自動判斷。①矩陣格式：表頭是「班級、座號、姓名」後面每個社團一欄，格子填志願序數字（1 最優先，空白代表沒填）；②每位學生一列：「年級、班級座號、姓名、志願1、志願2…」，志願寫社團名稱。可以從 Excel 複製貼上，或選 CSV 檔（請存成 UTF-8）。匯入會取代該學生原有的課間志願，結果公布後不能匯入。</p>
+<textarea id="imp" rows="6" placeholder="年級	班級座號	姓名	志願1	志願2	志願3&#10;3	305	王小明	科學小實驗	籃球營	桌遊動動腦"></textarea>
+<div class="btns" style="margin-top:10px"><input type="file" id="fl" accept=".csv,.txt" style="width:auto">
+<button class="line" data-imp="check">先檢查</button><button class="gold" data-imp="commit">匯入</button>
+<button class="line" data-imp="export">匯出志願 CSV</button><button class="line" data-imp="template">下載範本</button></div>
+<div class="msg" id="ir"></div></div>
 <div class="card"><h2>行政文件</h2><p class="sub">抽籤或按「更新行政文件」後，試算表會產生這些工作表：文件_報名名單、文件_各社團錄取名冊（正取在前、備取在後）、文件_出納繳費清冊、文件_材料費收據名單。課後總額 ＝ 每堂費用 × 設定裡的「課後堂數」＋ 材料費。</p></div>
 </div>
 
@@ -67,8 +74,8 @@ td.n{text-align:right;white-space:nowrap}.full{color:var(--red);font-weight:700}
 const API='https://script.google.com/macros/s/AKfycbx5ZhPRBW5o_cGCRN5mra6bb8Qur4vGy1Zm_xhPzdOTzi_bNoMjvN3TNgs7xhkQCLxa/exec';
 const $=s=>document.querySelector(s);let PW='';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function call(op){
-  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'admin',pw:PW,op})})
+function call(op,slot,extra){
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'admin',pw:PW,op,slot},extra||{}))})
     .then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error);return j.data});
 }
 function show(d){
@@ -81,6 +88,10 @@ function show(d){
     h+=`<tr><td>${esc(c.name)}</td><td class="n ${c.n>c.cap?'full':''}">${c.n}</td><td class="n">${c.cap}</td><td class="n">${c.type==='課間'?c.first:'—'}</td><td class="n">${d.drawn?c.ok:'—'}</td><td class="n">${d.drawn?c.wait:'—'}</td></tr>`;
   });
   $('#t').innerHTML=h;
+  const sl=[...new Set(d.clubs.filter(c=>c.type==='課間').map(c=>c.slot))].sort();
+  $('#slotbtns').innerHTML=sl.map(x=>`<div class="btns" style="margin-bottom:10px;align-items:center"><b style="min-width:120px">課間・${esc(x)}</b><button data-op="drawIn" data-slot="${esc(x)}" data-c="要抽籤「${esc(x)}」嗎？會覆蓋這個時段目前的結果。">分輪抽籤</button><button data-op="supplement" data-slot="${esc(x)}" data-c="要把「${esc(x)}」沒分到的學生補分發嗎？">補分發</button></div>`).join('');
+  $('#hist').style.display=d.history&&d.history.length?'block':'none';
+  $('#ht').innerHTML='<tr><th>時間</th><th>操作</th><th>種子</th><th>報名資料指紋</th><th class="n">學生</th><th class="n">錄取</th><th class="n">備取</th><th class="n">未分到</th></tr>'+(d.history||[]).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td><td class="n">${r[6]}</td><td class="n">${r[7]}</td></tr>`).join('');
   $('#lists').style.display=d.drawn?'block':'none';
   let l=d.unplaced?`<details open><summary class="full">還沒分到社團（${d.unplaced} 人）</summary><div class="nm">${d.unplacedList.map(esc).join('<br>')}</div></details>`:'';
   d.clubs.forEach(c=>{
@@ -90,11 +101,11 @@ function show(d){
   $('#ls').innerHTML=l;
   if(d.drawn&&d.unplaced)$('#m').innerHTML=`<span class="err">課間還有 ${d.unplaced} 位學生沒分到社團，可按「課間：補分發」。</span>`;
 }
-function run(op,btn,confirmMsg){
+function run(op,btn,confirmMsg,slot){
   if(confirmMsg&&!confirm(confirmMsg))return;
   document.querySelectorAll('button').forEach(b=>b.disabled=true);
   $('#m').className='msg';$('#m').textContent='處理中…';
-  call(op).then(d=>{show(d);if(d.msg){$('#m').className='msg ok';$('#m').textContent=d.msg;if(d.unplaced&&d.drawn)$('#m').textContent+=`　課間還有 ${d.unplaced} 位沒分到。`}})
+  call(op,slot).then(d=>{show(d);if(d.msg){$('#m').className='msg ok';$('#m').textContent=d.msg;if(d.unplaced&&d.drawn)$('#m').textContent+=`　課間還有 ${d.unplaced} 位沒分到。`}})
     .catch(e=>{$('#m').className='msg err';$('#m').textContent=e.message})
     .finally(()=>document.querySelectorAll('button').forEach(b=>b.disabled=false));
 }
@@ -136,5 +147,39 @@ function doPrint(mode){
   }).catch(e=>{$('#m').className='msg err';$('#m').textContent=e.message})
    .finally(()=>document.querySelectorAll('button').forEach(b=>b.disabled=false));
 }
-$('#app').onclick=e=>{const p=e.target.closest('button[data-print]');if(p)return doPrint(p.dataset.print);const b=e.target.closest('button[data-op]');if(b)run(b.dataset.op,b,b.dataset.c)};
+function parseTbl(t){return t.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()).map(l=>{const d=l.includes('\t')?'\t':',';const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(s=>s.trim())})}
+function dl(name,rows){const t='\uFEFF'+rows.map(r=>r.map(c=>`"${String(c==null?'':c).replace(/"/g,'""')}"`).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+$('#fl').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp').value=r.result};r.readAsText(f,'utf-8')};
+function fromMatrix(rows){
+  const h=rows[0],ci=h.indexOf('班級'),si=h.indexOf('座號'),ni=h.indexOf('姓名'),pre=[],out=[];
+  const cols=h.map((n,i)=>i).filter(i=>![ci,si,ni].includes(i)&&h[i]);
+  rows.slice(1).forEach(r=>{
+    const cls=String(r[ci]||'').trim(),sn=String(r[si]||'').trim(),nm=String(r[ni]||'').trim();
+    if(!cls&&!nm)return;
+    const pk=cols.filter(i=>/^\d+$/.test(String(r[i]||'').trim())).map(i=>[+r[i],h[i]]).sort((a,b)=>a[0]-b[0]);
+    const rk=pk.map(x=>x[0]);
+    if(new Set(rk).size!==rk.length){pre.push(`${cls} 班 ${sn} 號 ${nm}：志願序有重複，已略過`);return}
+    out.push([Math.floor(+cls/100),cls+'|'+sn,nm,...pk.map(x=>x[1])]);
+  });
+  return {rows:out,pre};
+}
+function doImp(mode){
+  const ir=$('#ir');ir.className='msg';
+  if(mode==='template')return dl('課間志願範本.csv',[['年級','班級座號','姓名','志願1','志願2','志願3'],['3','305','王小明','科學小實驗','籃球營','桌遊動動腦']]);
+  const busy=v=>document.querySelectorAll('button').forEach(b=>b.disabled=v);
+  if(mode==='export'){busy(true);ir.textContent='整理中…';
+    return call('exportPicks').then(d=>{dl('課間志願.csv',d.export);ir.className='msg ok';ir.textContent='已匯出 '+(d.export.length-1)+' 位學生。'}).catch(e=>{ir.className='msg err';ir.textContent=e.message}).finally(()=>busy(false))}
+  let rows=parseTbl($('#imp').value),pre=[];
+  if(rows.length&&rows[0][0]==='班級'&&rows[0].includes('座號')){const m=fromMatrix(rows);rows=m.rows;pre=m.pre}
+  else if(rows.length&&rows[0][0]==='年級')rows.shift();
+  if(!rows.length){ir.className='msg err';ir.textContent='請先貼上或選擇資料。';return}
+  if(mode==='commit'&&!confirm('要匯入 '+rows.length+' 列嗎？會取代這些學生原有的課間志願。'))return;
+  busy(true);ir.textContent='處理中…';
+  call(mode==='commit'?'importPicks':'importCheck',undefined,{rows}).then(d=>{
+    const r=d.imp,E=r.errs.concat(pre);show(d);
+    ir.className='msg '+(E.length?'err':'ok');
+    ir.innerHTML=`共 ${r.total+pre.length} 位學生，${mode==='commit'?'已匯入':'可匯入'} ${r.okN} 位，有問題 ${E.length} 列。`+(E.length?'<div class="errl">'+E.map(esc).join('<br>')+'</div>':'');
+  }).catch(e=>{ir.className='msg err';ir.textContent=e.message}).finally(()=>busy(false));
+}
+$('#app').onclick=e=>{const im=e.target.closest('button[data-imp]');if(im)return doImp(im.dataset.imp);const p=e.target.closest('button[data-print]');if(p)return doPrint(p.dataset.print);const b=e.target.closest('button[data-op]');if(b)run(b.dataset.op,b,b.dataset.c,b.dataset.slot)};
 </script></main></body></html>
