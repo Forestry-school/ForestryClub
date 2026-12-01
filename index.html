@@ -174,11 +174,16 @@ function feeTxt(c){
 document.addEventListener('change',e=>{
   const t=e.target;
   if(!t.matches||!t.matches('#body select[data-slot]')||!t.value)return;
-  const cleared=[];
-  document.querySelectorAll('#body select[data-slot]').forEach(s=>{
-    if(s!==t&&s.dataset.slot===t.dataset.slot&&s.value===t.value){s.value='';cleared.push(s.closest('.club').querySelector('b').textContent)}
+  const grp=[...document.querySelectorAll('#body select[data-slot]')].filter(s=>s.dataset.slot===t.dataset.slot),N=t.options.length-1;
+  const moved=[];
+  grp.filter(s=>s!==t&&s.value===t.value).forEach(s=>{
+    const used=new Set(grp.filter(x=>x!==s&&x.value).map(x=>x.value));
+    let k=N;while(k>1&&used.has(String(k)))k--;
+    const nm=s.closest('.club').querySelector('b').textContent;
+    if(used.has(String(k))){s.value='';moved.push(`「${nm}」已清除`)}
+    else{s.value=String(k);moved.push(`「${nm}」改到志願 ${k}`)}
   });
-  if(cleared.length)say(`志願序 ${t.value} 只能用一次，已清除「${cleared.join('、')}」的志願序，請重新選擇。`,true);
+  if(moved.length)say(`志願 ${t.value} 已改成你剛選的社團；原本的社團移到最後：${moved.join('、')}`,true);
 });
 function ident(){return{name:$('#nm').value,bd:$('#bd').value}}
 function say(t,ok){const m=$('#m');m.className='msg '+(ok?'ok':'err');m.textContent=t}
