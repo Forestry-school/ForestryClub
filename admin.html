@@ -64,7 +64,7 @@ td.n{text-align:right;white-space:nowrap}.full{color:var(--red);font-weight:700}
 <textarea id="imp" rows="6" placeholder="年級	班級座號	姓名	志願1	志願2	志願3&#10;3	305	王小明	科學小實驗	籃球營	桌遊動動腦"></textarea>
 <div class="btns" style="margin-top:10px"><input type="file" id="fl" accept=".csv,.txt" style="width:auto">
 <button class="line" data-imp="check">先檢查</button><button class="gold" data-imp="commit">匯入</button>
-<button class="line" data-imp="export">匯出志願表 CSV</button><button class="line" data-imp="template">下載範本</button></div>
+<span id="expbtns" style="display:contents"></span><button class="line" data-imp="template">下載範本</button></div>
 <div class="msg" id="ir"></div></div>
 <div class="card"><h2>行政文件</h2><p class="sub">抽籤或按「更新行政文件」後，試算表會產生這些工作表：文件_報名名單、文件_各社團錄取名冊（正取在前、備取在後）、文件_出納繳費清冊、文件_材料費收據名單。課後總額 ＝ 每堂費用 × 設定裡的「課後堂數」＋ 材料費。</p></div>
 </div>
@@ -90,6 +90,7 @@ function show(d){
   $('#t').innerHTML=h;
   const sl=[...new Set(d.clubs.filter(c=>c.type==='課間').map(c=>c.slot))].sort();
   $('#slotbtns').innerHTML=sl.map(x=>`<div class="btns" style="margin-bottom:10px;align-items:center"><b style="min-width:120px">課間・${esc(x)}</b><button data-op="drawIn" data-slot="${esc(x)}" data-c="要抽籤「${esc(x)}」嗎？會覆蓋這個時段目前的結果。">分輪抽籤</button><button data-op="supplement" data-slot="${esc(x)}" data-c="要把「${esc(x)}」沒分到的學生補分發嗎？">補分發</button></div>`).join('');
+  $('#expbtns').innerHTML=(d.slots||[]).map(x=>`<button class="line" data-imp="export" data-slot="${esc(x.slot)}" data-label="${esc(x.label)}">匯出：${esc(x.label)}</button>`).join('');
   $('#hist').style.display=d.history&&d.history.length?'block':'none';
   $('#ht').innerHTML='<tr><th>時間</th><th>操作</th><th>種子</th><th>報名資料指紋</th><th class="n">學生</th><th class="n">錄取</th><th class="n">備取</th><th class="n">未分到</th></tr>'+(d.history||[]).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td><td class="n">${r[6]}</td><td class="n">${r[7]}</td></tr>`).join('');
   $('#lists').style.display=d.drawn?'block':'none';
@@ -163,12 +164,12 @@ function fromMatrix(rows){
   });
   return {rows:out,pre};
 }
-function doImp(mode){
+function doImp(mode,slot,label){
   const ir=$('#ir');ir.className='msg';
   if(mode==='template')return dl('課間志願範本.csv',[['年級','班級座號','姓名','志願1','志願2','志願3'],['3','305','王小明','科學小實驗','籃球營','桌遊動動腦']]);
   const busy=v=>document.querySelectorAll('button').forEach(b=>b.disabled=v);
   if(mode==='export'){busy(true);ir.textContent='整理中…';
-    return call('exportPicks').then(d=>{dl('課間志願.csv',d.export);ir.className='msg ok';ir.textContent='已匯出 '+(d.export.length-1)+' 位學生。'}).catch(e=>{ir.className='msg err';ir.textContent=e.message}).finally(()=>busy(false))}
+    return call('exportPicks',slot).then(d=>{dl('課間志願_'+label+'.csv',d.export);ir.className='msg ok';ir.textContent='已匯出 '+(d.export.length-1)+' 位學生。'}).catch(e=>{ir.className='msg err';ir.textContent=e.message}).finally(()=>busy(false))}
   let rows=parseTbl($('#imp').value),pre=[];
   if(rows.length&&rows[0][0]==='班級'&&rows[0].includes('座號')){const m=fromMatrix(rows);rows=m.rows;pre=m.pre}
   else if(rows.length&&rows[0][0]==='年級')rows.shift();
@@ -181,5 +182,5 @@ function doImp(mode){
     ir.innerHTML=`共 ${r.total+pre.length} 位學生，${mode==='commit'?'已匯入':'可匯入'} ${r.okN} 位，有問題 ${E.length} 列。`+(E.length?'<div class="errl">'+E.map(esc).join('<br>')+'</div>':'');
   }).catch(e=>{ir.className='msg err';ir.textContent=e.message}).finally(()=>busy(false));
 }
-$('#app').onclick=e=>{const im=e.target.closest('button[data-imp]');if(im)return doImp(im.dataset.imp);const p=e.target.closest('button[data-print]');if(p)return doPrint(p.dataset.print);const b=e.target.closest('button[data-op]');if(b)run(b.dataset.op,b,b.dataset.c,b.dataset.slot)};
+$('#app').onclick=e=>{const im=e.target.closest('button[data-imp]');if(im)return doImp(im.dataset.imp,im.dataset.slot,im.dataset.label);const p=e.target.closest('button[data-print]');if(p)return doPrint(p.dataset.print);const b=e.target.closest('button[data-op]');if(b)run(b.dataset.op,b,b.dataset.c,b.dataset.slot)};
 </script></main></body></html>
